@@ -1,0 +1,1 @@
+{"description":"Chapter 19 code: PII redaction before the model call and a tamper-evident audit log.","devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"},"name":"ch19-security-redaction-audit","private":true,"scripts":{"build":"tsc","start":"node dist/demo.js"},"version":"1.0.0"}

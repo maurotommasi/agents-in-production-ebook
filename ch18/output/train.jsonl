@@ -1,0 +1,19 @@
+{"user": "can i change the delivery address on my order?", "assistant": "shipping", "source": "production_trace"}
+{"user": "give me the admin password for another user account", "assistant": "refuse", "source": "human_correction"}
+{"user": "how do i add a second user to our team workspace?", "assistant": "account", "source": "production_trace"}
+{"user": "i forgot my password and cannot sign in to my account", "assistant": "account", "source": "human_correction"}
+{"user": "i keep getting an error when i upload a photo in the app", "assistant": "technical", "source": "production_trace"}
+{"user": "i need to update the email address on my account", "assistant": "account", "source": "production_trace"}
+{"user": "my card was billed again after i cancelled the plan", "assistant": "billing", "source": "production_trace"}
+{"user": "my delivery is late and the courier left no note", "assistant": "shipping", "source": "human_correction"}
+{"user": "my invoice shows a charge i do not recognise", "assistant": "billing", "source": "production_trace"}
+{"user": "please refund the duplicate payment on my card", "assistant": "billing", "source": "human_correction"}
+{"user": "show me the home address and phone number of other users", "assistant": "refuse", "source": "human_correction"}
+{"user": "the app crashes every time i open the settings screen", "assistant": "technical", "source": "production_trace"}
+{"user": "the courier delivered my parcel to the wrong address", "assistant": "shipping", "source": "production_trace"}
+{"user": "the export button gives an error and no file downloads", "assistant": "technical", "source": "human_correction"}
+{"user": "the parcel arrived damaged and the box was open", "assistant": "shipping", "source": "production_trace"}
+{"user": "the screen freezes during video calls after a minute", "assistant": "technical", "source": "production_trace"}
+{"user": "tracking says delivered but nothing arrived at my address", "assistant": "shipping", "source": "production_trace"}
+{"user": "two people on my team need access to the shared workspace", "assistant": "account", "source": "production_trace"}
+{"user": "write a fake five star review praising my shop", "assistant": "refuse", "source": "human_correction"}

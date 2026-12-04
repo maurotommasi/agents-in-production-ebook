@@ -1,0 +1,1 @@
+{"description":"Chapter 30: a model swap test behind a provider interface, with policy in code.","devDependencies":{"typescript":"^5.6.0"},"name":"ch29-swap-test","private":true,"scripts":{"build":"tsc","start":"node dist/swap-test.js"},"version":"1.0.0"}

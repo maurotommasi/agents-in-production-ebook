@@ -1,0 +1,25 @@
+{
+  "model_version": "hashbow-v1",
+  "documents": {
+    "account-help": {
+      "hash": "386203fceb9d5a048d4e84cad75189b9d324ee07eb77259a92c9446454895525",
+      "chunks": 2,
+      "model_version": "hashbow-v1"
+    },
+    "refund-policy": {
+      "hash": "ce27a593896b5856d8a6e671fb3f6d4cc099c2be473dbad7b9b0699f23a5282b",
+      "chunks": 2,
+      "model_version": "hashbow-v1"
+    },
+    "shipping-guide": {
+      "hash": "aab853d0900a60ee6d2083e2a48f845f3982de7a948ddf782642f9b9745564bd",
+      "chunks": 2,
+      "model_version": "hashbow-v1"
+    },
+    "warranty": {
+      "hash": "3c94425d7d667bd451b8dbd7502e3fdf6ac31a12a8c693e90be8456ca1d89832",
+      "chunks": 2,
+      "model_version": "hashbow-v1"
+    }
+  }
+}

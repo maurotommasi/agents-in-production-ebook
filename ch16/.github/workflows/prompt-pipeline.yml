@@ -1,0 +1,126 @@
+name: Prompt Pipeline
+# Prompts are config, not code, so they ship on their own pipeline.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prompts/**"
+      - "evals/**"
+      - "scripts/run-evals.mjs"
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "evals/**"
+      - "scripts/run-evals.mjs"
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: "Set to true to run the promote job after the canary"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  eval:
+    name: Offline eval gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run the eval gate
+        # The script exits non-zero below a score of 0.9, which fails
+        # this job and stops every job that needs it.
+        run: node scripts/run-evals.mjs
+      - name: Check the score in the report
+        run: |
+          node -e "const r=require('./eval-report.json'); \
+            if (r.score < r.threshold) { \
+              console.error('Score ' + r.score + ' is below threshold ' + r.threshold); \
+              process.exit(1); }"
+          cat eval-report.json
+      - name: Upload the eval report
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: eval-report.json
+  approve:
+    name: Human approval
+    needs: eval
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # Configured in the repository settings with a required reviewer.
+    # The job waits here until a named human approves.
+    environment: production-prompt
+    steps:
+      - name: Record the approval
+        run: echo "Prompt change approved by ${{ github.actor }}"
+  canary:
+    name: Canary on 5 percent of traffic
+    needs: approve
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Write the cluster credentials
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > "$HOME/.kube/config"
+      - name: Read the prompt version from the record
+        id: prompt
+        run: |
+          VERSION=$(node -e "console.log(require('./prompts/support-agent.json').version)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Apply the prompt ConfigMap
+        run: |
+          kubectl create configmap support-agent-prompt \
+            --namespace production \
+            --from-literal=prompt-version=${{ steps.prompt.outputs.version }} \
+            --from-file=prompt.txt=prompts/support-agent.json \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Point 5 percent of traffic at the new prompt
+        run: |
+          kubectl set env deployment/support-agent \
+            --namespace production \
+            PROMPT_VERSION=${{ steps.prompt.outputs.version }} \
+            PROMPT_CANARY_PERCENT=5
+          kubectl annotate deployment/support-agent \
+            --namespace production \
+            --overwrite \
+            example.com/canary-weight="5"
+          kubectl rollout status deployment/support-agent \
+            --namespace production --timeout=180s
+  promote:
+    name: Promote the canary to 100 percent
+    needs: canary
+    if: github.event_name == 'workflow_dispatch' && inputs.promote
+    runs-on: ubuntu-latest
+    # A second environment: promotion is a separate human decision.
+    environment: production-prompt-promote
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Write the cluster credentials
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > "$HOME/.kube/config"
+      - name: Read the prompt version from the record
+        id: prompt
+        run: |
+          VERSION=$(node -e "console.log(require('./prompts/support-agent.json').version)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Set the canary to 100 percent
+        run: |
+          kubectl set env deployment/support-agent \
+            --namespace production \
+            PROMPT_VERSION=${{ steps.prompt.outputs.version }} \
+            PROMPT_CANARY_PERCENT=100
+          kubectl annotate deployment/support-agent \
+            --namespace production \
+            --overwrite \
+            example.com/canary-weight="100"
+          kubectl rollout status deployment/support-agent \
+            --namespace production --timeout=180s

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-config
+data:
+  # Non-secret configuration only. Anything sensitive arrives through
+  # the ExternalSecret, never through Git.
+  INTAKE_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/000000000000/priorauth-intake"
+  RAW_BUCKET: "priorauth-raw"
+  PROCESSED_BUCKET: "priorauth-processed"
+  POLICY_INDEX_ENDPOINT: "https://policy-index.internal:443"
+  MODEL_GATEWAY_URL: "https://model-gateway.internal:443"
+  AUTO_APPROVE_LANE_ENABLED: "true"
+  LOG_LEVEL: "info"

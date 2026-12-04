@@ -1,0 +1,1 @@
+{"description":"Chapter 27: agent fleet ownership coverage and on-call load checker.","devDependencies":{"typescript":"^5.6.0"},"name":"ch27-org-check","private":true,"scripts":{"build":"tsc","start":"node dist/org-check.js"},"version":"1.0.0"}

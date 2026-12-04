@@ -1,0 +1,1 @@
+{"description":"Chapter 26: vendor evaluation, knock-out gates and three-year TCO scoring tool.","devDependencies":{"typescript":"^5.6.0"},"name":"ch26-vendor-score","private":true,"scripts":{"build":"tsc","start":"node dist/vendor-score.js"},"version":"1.0.0"}

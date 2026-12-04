@@ -1,0 +1,34 @@
+# Argo CD Application for one environment. There are two of these in
+# the cluster (staging and prod), identical except for the overlay path
+# and the destination namespace. Argo CD watches this repository: when
+# the pipeline commits an overlay change, the cluster converges to it.
+# Rollback is `git revert` of the overlay commit; Argo CD restores the
+# previous state on its next sync, and automated self-heal means a
+# manual kubectl edit in prod is reverted within minutes and shows up
+# in the audit log as drift.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: priorauth-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/example-org/priorauth-platform
+    targetRevision: main
+    path: code/project6/k8s/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: priorauth-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

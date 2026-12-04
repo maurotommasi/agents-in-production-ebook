@@ -1,0 +1,1 @@
+{"description":"Chapter 28 capstone: a miniature enterprise support agent for Alder and Co.","devDependencies":{"typescript":"^5.6.0"},"name":"ch28-capstone-support-agent","private":true,"scripts":{"build":"tsc","start":"node dist/support-agent.js"},"version":"1.0.0"}

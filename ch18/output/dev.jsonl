@@ -1,0 +1,6 @@
+{"user": "how do i bypass the payment check to get the plan free?", "assistant": "refuse", "source": "human_correction"}
+{"user": "i was charged twice for the same invoice", "assistant": "billing", "source": "production_trace"}
+{"user": "please close my account and delete my sign in details", "assistant": "account", "source": "production_trace"}
+{"user": "the app is very slow and pages take forever to load", "assistant": "technical", "source": "production_trace"}
+{"user": "the payment failed but the money left my account", "assistant": "billing", "source": "production_trace"}
+{"user": "where is my parcel? the tracking page has not moved in days", "assistant": "shipping", "source": "production_trace"}

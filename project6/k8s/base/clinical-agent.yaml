@@ -1,0 +1,48 @@
+# Clinical agent service: retrieval, scoring and the lane decision.
+# This is the workload the HPA scales, because Monday morning fax
+# volume is a real thing (see the worked example in the chapter).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clinical-agent
+  labels: { app: clinical-agent }
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: clinical-agent }
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0 # a deploy never reduces review capacity mid-incident
+      maxSurge: 1
+  template:
+    metadata:
+      labels: { app: clinical-agent }
+    spec:
+      serviceAccountName: clinical-agent # separate IRSA role: no raw bucket access
+      containers:
+        - name: clinical-agent
+          image: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent:latest
+          envFrom:
+            - configMapRef: { name: platform-config }
+            - secretRef: { name: platform-secrets }
+          resources:
+            requests: { cpu: "500m", memory: "1Gi" }
+            limits: { cpu: "2", memory: "2Gi" }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 30
+      nodeSelector:
+        workload-pool: private
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clinical-agent
+spec:
+  selector: { app: clinical-agent }
+  ports:
+    - port: 8080
+      targetPort: 8080

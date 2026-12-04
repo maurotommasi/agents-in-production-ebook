@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: priorauth-prod
+resources:
+  - ../../base
+# Image tags in prod are commit SHAs, written by the CD job in
+# .github/workflows/pipeline.yml after staging passes its eval gate.
+# A human approves the prod environment in GitHub before that job runs.
+images:
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/intake
+    newTag: REPLACE_WITH_COMMIT_SHA
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent
+    newTag: REPLACE_WITH_COMMIT_SHA
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api
+    newTag: REPLACE_WITH_COMMIT_SHA
+replicas:
+  - name: clinical-agent
+    count: 3
+  - name: intake
+    count: 3

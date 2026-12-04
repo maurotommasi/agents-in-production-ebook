@@ -1,0 +1,41 @@
+# Review API: the backend of the clinician console. It serves the
+# approval queue, records clinician decisions, and calls SendTaskSuccess
+# to resume the Step Functions execution waiting on the case.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review-api
+  labels: { app: review-api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: review-api }
+  template:
+    metadata:
+      labels: { app: review-api }
+    spec:
+      serviceAccountName: review-api
+      containers:
+        - name: review-api
+          image: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api:latest
+          envFrom:
+            - configMapRef: { name: platform-config }
+            - secretRef: { name: platform-secrets }
+          resources:
+            requests: { cpu: "250m", memory: "512Mi" }
+            limits: { cpu: "1", memory: "1Gi" }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 10
+      nodeSelector:
+        workload-pool: private
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: review-api
+spec:
+  selector: { app: review-api }
+  ports:
+    - port: 8080
+      targetPort: 8080

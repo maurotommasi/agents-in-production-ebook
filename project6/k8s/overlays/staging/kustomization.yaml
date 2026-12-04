@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: priorauth-staging
+resources:
+  - ../../base
+images:
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/intake
+    newTag: staging
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent
+    newTag: staging
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api
+    newTag: staging
+replicas:
+  - name: clinical-agent
+    count: 2

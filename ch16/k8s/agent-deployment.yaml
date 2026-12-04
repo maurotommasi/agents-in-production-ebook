@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: support-agent-prompt
+  namespace: production
+  labels:
+    app: support-agent
+data:
+  # The prompt pipeline owns this ConfigMap and rewrites prompt-version
+  # on every canary and promotion.
+  prompt-version: "1.7.2"
+  prompt.txt: |
+    You are the support assistant for a retail store. Answer from the policy
+    passages you are given, and cite the passage you used. Refunds: a customer
+    may request a refund within 30 days of delivery, and gift card purchases are
+    refunded to the original gift card. Never promise a refund above 250
+    dollars; escalate those cases to a human agent.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: support-agent
+  namespace: production
+  labels:
+    app: support-agent
+  annotations:
+    # The ingress reads this weight to split traffic between the stable
+    # prompt and the canary prompt: 5 for a canary, 100 on promotion.
+    example.com/canary-weight: "5"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: support-agent
+  template:
+    metadata:
+      labels:
+        app: support-agent
+    spec:
+      containers:
+        - name: agent-runtime
+          image: ghcr.io/example/agent-runtime:1.4.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PROMPT_VERSION
+              valueFrom:
+                configMapKeyRef:
+                  name: support-agent-prompt
+                  key: prompt-version
+            - name: PROMPT_CANARY_PERCENT
+              value: "5"
+            - name: MODEL_VERSION
+              value: "support-llm-2026-09"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: prompt
+              mountPath: /prompts
+              readOnly: true
+      volumes:
+        - name: prompt
+          configMap:
+            name: support-agent-prompt
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: support-agent
+  namespace: production
+  labels:
+    app: support-agent
+spec:
+  type: ClusterIP
+  selector:
+    app: support-agent
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

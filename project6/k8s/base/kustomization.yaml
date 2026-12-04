@@ -1,0 +1,15 @@
+# Base manifests for the prior authorization platform.
+# Overlays in ../overlays/<env> set the namespace, image tags and
+# replica counts per environment. Argo CD applies the overlay for the
+# environment it manages; nothing is kubectl-applied by hand to prod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - external-secret.yaml
+  - intake.yaml
+  - clinical-agent.yaml
+  - review-api.yaml
+  - hpa.yaml
+  - network-policy.yaml

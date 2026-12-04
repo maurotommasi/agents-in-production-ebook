@@ -1,0 +1,1 @@
+{"description":"Project 6 capstone: prior authorization platform core for a health plan. Runs offline with simulated AWS seams.","name":"project6-priorauth-platform","private":true,"scripts":{"demo":"node platform.ts","evals":"node evals.ts","lambda-demo":"node lambda/document-arrival.ts"},"type":"module"}

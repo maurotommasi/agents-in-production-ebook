@@ -1,0 +1,1 @@
+{"description":"Chapter 22: router with caching, fallback and a budget","devDependencies":{"typescript":"^5.6.0"},"name":"ch22-router","private":true,"scripts":{"build":"tsc","start":"node dist/loadtest.js"},"version":"1.0.0"}

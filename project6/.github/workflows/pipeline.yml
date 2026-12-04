@@ -1,0 +1,153 @@
+name: priorauth-pipeline
+
+# Trunk-based delivery. Every merge to main runs the full gate, builds
+# immutable images, deploys itself to staging through Argo CD, runs the
+# clinical safety eval suite against staging, and then, after a human
+# approves the prod environment, promotes the same images to prod by
+# writing the commit SHA into the prod overlay. Rollback is a git
+# revert of that overlay commit; Argo CD does the rest.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # OIDC to AWS, no stored cloud keys in GitHub
+  pull-requests: write
+
+concurrency:
+  group: priorauth-${{ github.ref }}
+  cancel-in-progress: false # never cancel a deploy gate mid-flight
+
+jobs:
+  test-and-evals:
+    name: Unit tests and eval gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run the offline platform demo (smoke)
+        working-directory: code/project6
+        run: node platform.ts
+      - name: Run the eval suite (clinical safety invariants are merge gates)
+        working-directory: code/project6
+        run: node evals.ts
+      - name: Run the Lambda handler self-check
+        working-directory: code/project6
+        run: node lambda/document-arrival.ts
+
+  security-scans:
+    name: Security scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scanning
+        uses: gitleaks/gitleaks-action@v2
+      - name: Dependency and IaC scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: "config"
+          scan-ref: "code/project6"
+          severity: "HIGH,CRITICAL"
+          exit-code: "1"
+      - name: Terraform format and validate
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.0"
+      - run: terraform fmt -check -recursive && terraform init -backend=false && terraform validate
+        working-directory: code/project6/terraform
+
+  build-images:
+    name: Build and push images
+    needs: [test-and-evals, security-scans]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [intake, clinical-agent, review-api]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assume the CI role in AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::000000000000:role/priorauth-ci
+          aws-region: us-east-1
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push, tagged with the commit SHA
+        env:
+          REGISTRY: 000000000000.dkr.ecr.us-east-1.amazonaws.com
+          SHA: ${{ github.sha }}
+        run: |
+          docker build -t $REGISTRY/priorauth/${{ matrix.service }}:$SHA services/${{ matrix.service }}
+          docker push $REGISTRY/priorauth/${{ matrix.service }}:$SHA
+
+  deploy-staging:
+    name: Deploy to staging (GitOps)
+    needs: [build-images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the staging overlay at the new images
+        working-directory: code/project6/k8s/overlays/staging
+        run: |
+          kustomize edit set image \
+            000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/intake=000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/intake:${{ github.sha }} \
+            000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent=000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent:${{ github.sha }} \
+            000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api=000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api:${{ github.sha }}
+      - name: Commit the overlay change (Argo CD syncs it)
+        run: |
+          git config user.name "priorauth-ci"
+          git config user.email "ci@example.invalid"
+          git commit -am "deploy staging ${{ github.sha }}" || echo "no change"
+          git push
+
+  staging-eval-gate:
+    name: Clinical safety evals against staging
+    needs: [deploy-staging]
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Wait for Argo CD sync and run the live eval harness
+        run: |
+          echo "Poll Argo CD until the staging app is Synced and Healthy,"
+          echo "then run the eval harness against the staging endpoint."
+          echo "A failed health or eval check triggers auto-rollback:"
+          echo "the deploy job reverts the overlay commit and Argo CD"
+          echo "restores the previous images. See the chapter, P6.4."
+
+  promote-prod:
+    name: Promote to prod (GitOps, human approved)
+    needs: [staging-eval-gate]
+    runs-on: ubuntu-latest
+    environment: prod # required reviewers configured on this environment
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the prod overlay at the verified images
+        working-directory: code/project6/k8s/overlays/prod
+        run: |
+          kustomize edit set image \
+            000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/intake=000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/intake:${{ github.sha }} \
+            000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent=000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/clinical-agent:${{ github.sha }} \
+            000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api=000000000000.dkr.ecr.us-east-1.amazonaws.com/priorauth/review-api:${{ github.sha }}
+      - name: Commit the promotion (Argo CD syncs prod)
+        run: |
+          git config user.name "priorauth-ci"
+          git config user.email "ci@example.invalid"
+          git commit -am "promote prod ${{ github.sha }}"
+          git push

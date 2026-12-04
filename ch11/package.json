@@ -1,0 +1,1 @@
+{"description":"Chapter 11 model gateway: routing, fallback, timeouts and per-tenant token budgets, Node built-ins only.","devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"},"name":"agents-in-production-ch11","private":true,"scripts":{"build":"tsc","start":"node dist/demo.js"},"version":"1.0.0"}

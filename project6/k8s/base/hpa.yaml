@@ -1,0 +1,31 @@
+# Scale the clinical agent on CPU and on the custom queue-depth metric
+# exported by the intake service. The queue metric is the honest one:
+# cases waiting is the load that matters, not pod CPU.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: clinical-agent
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: clinical-agent
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+    - type: External
+      external:
+        metric:
+          name: sqs_intake_queue_depth
+        target:
+          type: AverageValue
+          averageValue: "30"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 600 # do not shed capacity on a lull between fax batches

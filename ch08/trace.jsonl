@@ -1,0 +1,10 @@
+{"at":"2026-12-04T05:11:38.582Z","sessionId":"sess-2026-12-03-001","type":"step","detail":"step 1: model decided tool lookup_order"}
+{"at":"2026-12-04T05:11:38.583Z","sessionId":"sess-2026-12-03-001","type":"tool_call","detail":"lookup_order({\"orderId\":\"1002\"})"}
+{"at":"2026-12-04T05:11:40.586Z","sessionId":"sess-2026-12-03-001","type":"retry","detail":"lookup_order attempt 1 failed transiently (Error: timed out after 2000ms); retrying"}
+{"at":"2026-12-04T05:11:40.737Z","sessionId":"sess-2026-12-03-001","type":"tool_result","detail":"Order 1002: office chair, status processing, total $289."}
+{"at":"2026-12-04T05:11:40.738Z","sessionId":"sess-2026-12-03-001","type":"step","detail":"step 2: model decided tool issue_refund"}
+{"at":"2026-12-04T05:11:40.738Z","sessionId":"sess-2026-12-03-001","type":"validation_error","detail":"issue_refund: missing required argument \"amount\""}
+{"at":"2026-12-04T05:11:40.738Z","sessionId":"sess-2026-12-03-001","type":"step","detail":"step 3: model decided tool issue_refund"}
+{"at":"2026-12-04T05:11:40.739Z","sessionId":"sess-2026-12-03-001","type":"approval","detail":"issue_refund declined by policy"}
+{"at":"2026-12-04T05:11:40.739Z","sessionId":"sess-2026-12-03-001","type":"step","detail":"step 4: model decided final answer"}
+{"at":"2026-12-04T05:11:40.739Z","sessionId":"sess-2026-12-03-001","type":"finish","detail":"done in 4 steps"}

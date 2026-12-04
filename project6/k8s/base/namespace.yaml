@@ -1,0 +1,10 @@
+# The namespace name is rewritten per environment by the overlay
+# (priorauth-staging, priorauth-prod). One namespace per environment
+# keeps RBAC, quotas and network policy simple and auditable.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: priorauth
+  labels:
+    app.kubernetes.io/part-of: priorauth-platform
+    data-class: phi

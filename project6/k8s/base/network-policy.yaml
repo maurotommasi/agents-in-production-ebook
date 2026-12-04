@@ -1,0 +1,35 @@
+# Default deny, then open exactly the paths the design uses. The
+# clinical agent can reach the model gateway and the policy index; it
+# cannot reach the raw document bucket's network paths or the review
+# API's admin surface. Network policy is the in-cluster half of the
+# least-privilege story; IRSA is the AWS half.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clinical-agent-egress
+spec:
+  podSelector:
+    matchLabels: { app: clinical-agent }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: intake }
+      ports: [{ port: 8080 }]
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - { port: 443 } # model gateway and policy index, via internal endpoints
+    - to:
+        - namespaceSelector:
+            matchLabels: { name: kube-system }
+      ports:
+        - { port: 53, protocol: UDP }
